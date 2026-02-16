@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Uber Eats - Mode Ultime</title>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <style>
+        :root {
+            --primary-color: #06C167; 
+            --bg-color: #f4f7f6;
+            --text-color: #333;
+            --card-bg: #ffffff;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-color); color: var(--text-color); margin: 0; padding: 0; }
+        
+        header { background-color: var(--primary-color); color: white; text-align: center; padding: 1.5rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h1 { margin: 0; font-size: 2.5rem; }
+        
+        .stats-container { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        .stat-badge { font-size: 1rem; background: rgba(0,0,0,0.2); padding: 8px 15px; border-radius: 25px; display: flex; align-items: center; gap: 5px; }
+        
+        .earnings-badge { background-color: #f1c40f; color: #333; font-weight: bold; cursor: pointer; transition: 0.2s; border: 2px solid transparent; }
+        .earnings-badge:hover { background-color: #f39c12; transform: scale(1.05); }
+        
+        .net-badge { background-color: #3498db; color: white; font-weight: bold; }
+        .profit-badge { background-color: #8e44ad; color: white; font-weight: bold; }
+
+        .header-btn { background-color: rgba(255,255,255,0.2); color: white; padding: 8px 15px; border-radius: 25px; font-size: 0.9rem; cursor: pointer; border: 1px solid white; font-weight: bold; transition: 0.2s; }
+        .header-btn:hover { background-color: white; color: var(--primary-color); }
+        .btn-excel { background-color: #27ae60; border-color: #2ecc71; }
+        
+        .commission-input { width: 60px; padding: 5px; border-radius: 5px; border: none; text-align: center; font-weight: bold;}
+
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 20px; }
+        
+        .controls-top { display: flex; flex-direction: column; gap: 15px; margin-bottom: 30px; }
+        .card-panel { background: var(--card-bg); padding: 20px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        
+        input, select { padding: 10px; border: 1px solid #ddd; border-radius: 5px; flex: 1; min-width: 120px; font-size: 1rem; }
+        button { cursor: pointer; border: none; border-radius: 5px; font-weight: bold; transition: 0.2s; padding: 10px 15px; }
+
+        .btn-add { background-color: var(--primary-color); color: white; padding: 12px 20px; font-size: 1rem; }
+        .btn-add:hover { filter: brightness(0.9); }
+        .btn-add-cat { background-color: #f39c12; color: white; padding: 10px 15px; font-size: 1rem; flex: none; min-width: auto;}
+        
+        .btn-scan { background-color: #34495e; color: white; }
+        .btn-scan:hover { background-color: #2c3e50; }
+
+        .stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px; }
+        
+        .card { background: var(--card-bg); padding: 20px; border-radius: 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.1); text-align: center; display: flex; flex-direction: column; position: relative; border: 2px solid transparent; }
+        .card.low-stock { border-color: #f39c12; background-color: #fdfaf0; }
+        .alert-text { color: #d35400; font-weight: bold; font-size: 0.9rem; margin-bottom: 5px; }
+        .barcode-text { font-size: 0.75rem; color: #95a5a6; margin-top: 5px; }
+
+        .btn-icon { position: absolute; top: 10px; border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: white; z-index: 2; padding:0;}
+        .btn-delete { right: 10px; background: #e74c3c; }
+        .btn-edit { left: 10px; background: #3498db; }
+        
+        .category-tag { font-size: 0.8rem; color: #7f8c8d; text-transform: uppercase; margin-top: 15px; }
+        .card h3 { margin: 5px 0 5px 0; color: #2c3e50; font-size: 1.4rem; }
+        .price { color: #2c3e50; font-weight: bold; font-size: 1.2rem; }
+        
+        .uber-details { background: #f8f9fa; padding: 10px; border-radius: 8px; margin: 10px 0; font-size: 0.85rem; color: #555; text-align: left; }
+        .uber-details div { display: flex; justify-content: space-between; margin-bottom: 3px;}
+        .uber-details .net-profit { color: var(--primary-color); font-weight: bold; font-size: 0.95rem; border-top: 1px solid #ddd; padding-top: 3px; margin-top: 3px;}
+        
+        .quantity { font-size: 1.1rem; margin: 10px 0; }
+        .quantity span { font-weight: bold; font-size: 1.3rem; }
+        
+        .actions { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto;}
+        .btn-sell { background-color: #000; color: white; flex: 1 1 100%; font-size: 1.1rem; }
+        .btn-sell:disabled { background-color: #bdc3c7; cursor: not-allowed; }
+        .btn-promo { background-color: #3498db; color: white; flex: 1; font-size: 0.9rem; }
+        .btn-restock { background-color: var(--primary-color); color: white; flex: 1; font-size: 0.9rem; }
+
+        /* Modals */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 25px; border-radius: 10px; width: 90%; max-width: 500px; max-height: 80vh; overflow-y: auto; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 15px; }
+        .btn-close { background: #e74c3c; color: white; padding: 5px 10px; }
+        
+        .history-list { list-style: none; padding: 0; margin: 0; }
+        .history-item { padding: 12px 0; border-bottom: 1px solid #eee; }
+        
+        .edit-form { display: flex; flex-direction: column; gap: 15px; }
+        .edit-form button { padding: 12px; font-size: 1.1rem; background: #3498db; color: white; }
+
+        #reader { width: 100%; margin-top: 15px; }
+        
+        .shopping-list { font-family: monospace; white-space: pre-wrap; background: #f9f9f9; padding: 15px; border-radius: 5px; border: 1px solid #ddd;}
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Livraison - Gestion Stock 🛵</h1>
+        <div class="stats-container" style="margin-bottom: 10px;">
+            <div class="stat-badge" title="La commission qu'Uber prend sur tes ventes">
+                💸 Com. Uber: <input type="number" id="uberCommInput" class="commission-input" value="30" min="0" max="100" onchange="updateCommission()"> %
+            </div>
+            <div class="stat-badge">📦 Valeur Stock : <span id="totalValue">0.00</span> €</div>
+        </div>
+        <div class="stats-container">
+            <div class="stat-badge earnings-badge" onclick="validateCaisse()">
+                🍔 CA Brut : <span id="totalEarnings">0.00</span> €
+            </div>
+            <div class="stat-badge net-badge" title="Ce qu'Uber te verse réellement après sa commission">
+                🏦 Reversé Uber : <span id="totalNet">0.00</span> €
+            </div>
+            <div class="stat-badge profit-badge" title="Reversé Uber - Prix d'achat">
+                📈 Bénéfice Net : <span id="totalProfit">0.00</span> €
+            </div>
+        </div>
+
+        <div class="stats-container" style="margin-top: 10px;">
+            <button class="header-btn" onclick="openHistory()">📅 Historique</button>
+            <button class="header-btn" onclick="openShoppingList()">📝 Liste Courses</button>
+            <button class="header-btn btn-excel" onclick="exportToCSV()">📊 Excel (CSV)</button>
+            <button class="header-btn" onclick="exportData()">💾 Sauvegarder</button>
+            <button class="header-btn" onclick="document.getElementById('importFile').click()">📂 Charger</button>
+            <input type="file" id="importFile" style="display:none" accept=".json" onchange="importData(event)">
+        </div>
+    </header>
+
+    <div class="container">
+        
+        <div class="controls-top">
+            <form class="card-panel" id="itemForm">
+                <div style="display: flex; gap: 5px; flex: 1; min-width: 160px;">
+                    <select id="itemCategory" required style="flex: 1;"></select>
+                    <button type="button" class="btn-add-cat" onclick="addCategory()">➕</button>
+                </div>
+                <input type="text" id="itemName" placeholder="Nom de l'article" required>
+                <input type="text" id="itemBarcode" placeholder="Code-barres (Optionnel)">
+                <input type="number" id="itemCost" placeholder="Prix d'achat (€)" step="0.01" min="0" required>
+                <input type="number" id="itemPrice" placeholder="Prix sur Uber (€)" step="0.01" min="0" required>
+                <input type="number" id="itemQty" placeholder="Quantité" min="1" required style="max-width: 90px;">
+                <button type="submit" class="btn-add">+ Ajouter</button>
+            </form>
+
+            <div class="card-panel">
+                <button class="btn-scan" onclick="openScanner()">📷 Scanner</button>
+                <input type="text" id="searchInput" placeholder="🔍 Nom ou Code-barres..." onkeyup="displayStock()">
+                <select id="categoryFilter" onchange="displayStock()"></select>
+                <select id="sortFilter" onchange="displayStock()">
+                    <option value="default">↕️ Trier par...</option>
+                    <option value="popular">🔥 Plus vendus</option>
+                    <option value="profitDesc">💰 Plus rentables</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="stock-grid" id="stockGrid"></div>
+    </div>
+
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Historique des Sessions</h2>
+                <button class="btn-close" onclick="closeModal('historyModal')">✖</button>
+            </div>
+            <ul class="history-list" id="historyList"></ul>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="scannerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Scanner un article</h2>
+                <button class="btn-close" onclick="closeScanner()">✖</button>
+            </div>
+            <p style="font-size: 0.85rem; color: #555;">Place le code-barres devant la caméra.</p>
+            <div id="reader"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="shoppingModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Liste de Courses 🛒</h2>
+                <button class="btn-close" onclick="closeModal('shoppingModal')">✖</button>
+            </div>
+            <div class="shopping-list" id="shoppingListText"></div>
+            <button style="width:100%; margin-top: 15px; background:var(--primary-color); color:white;" onclick="copyShoppingList()">📋 Copier la liste</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Modifier l'article</h2>
+                <button class="btn-close" onclick="closeModal('editModal')">✖</button>
+            </div>
+            <form class="edit-form" id="editForm">
+                <input type="hidden" id="editId">
+                <select id="editCategory" required></select>
+                <input type="text" id="editName" placeholder="Nom" required>
+                <input type="text" id="editBarcode" placeholder="Code-barres">
+                <input type="number" id="editCost" placeholder="Prix d'achat" step="0.01" min="0" required>
+                <input type="number" id="editPrice" placeholder="Prix sur Uber" step="0.01" min="0" required>
+                <input type="number" id="editQty" placeholder="Quantité" min="0" required>
+                <button type="submit">Enregistrer</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let inventory = JSON.parse(localStorage.getItem('uber_stock_v2')) || [];
+        let totalEarnings = parseFloat(localStorage.getItem('uber_caisse_brut')) || 0;
+        let totalNet = parseFloat(localStorage.getItem('uber_caisse_net')) || 0;
+        let totalProfit = parseFloat(localStorage.getItem('uber_benefice')) || 0;
+        let pastHistory = JSON.parse(localStorage.getItem('uber_historique')) || [];
+        
+        let defaultCategories = ['🍷 Alcool', '🥤 Boisson', '🥨 Salé', '🍬 Bonbon', '📦 Autre'];
+        let categories = JSON.parse(localStorage.getItem('uber_categories')) || defaultCategories;
+        let uberComm = parseFloat(localStorage.getItem('uber_commission')) || 30;
+
+        document.getElementById('uberCommInput').value = uberComm;
+
+        let html5QrcodeScanner = null;
+
+        // Fonction du BIP sonore
+        function playBeep() {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const audioCtx = new AudioContext();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                oscillator.type = 'sine'; // Son électronique doux
+                oscillator.frequency.value = 800; // Fréquence du Bip
+                gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime); // Volume faible
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                oscillator.start();
+                setTimeout(() => { oscillator.stop(); }, 100); // Durée 100ms
+            } catch(e) { console.log("L'audio n'est pas supporté par ce navigateur."); }
+        }
+
+        function updateCommission() {
+            let val = parseFloat(document.getElementById('uberCommInput').value);
+            if(val >= 0 && val <= 100) {
+                uberComm = val;
+                localStorage.setItem('uber_commission', uberComm);
+                displayStock(); 
+            }
+        }
+
+        function saveCategories() { localStorage.setItem('uber_categories', JSON.stringify(categories)); }
+
+        function updateCategorySelects() {
+            const selects = ['itemCategory', 'categoryFilter', 'editCategory'];
+            const defaults = ['<option value="" disabled selected>Rayon...</option>', '<option value="Toutes">Tous les rayons</option>', ''];
+            
+            selects.forEach((id, index) => {
+                const el = document.getElementById(id);
+                const currentVal = el.value;
+                el.innerHTML = defaults[index];
+                categories.forEach(cat => el.innerHTML += `<option value="${cat}">${cat}</option>`);
+                if(currentVal && categories.includes(currentVal)) el.value = currentVal;
+                else if (id === 'categoryFilter') el.value = 'Toutes';
+            });
+        }
+
+        function addCategory() {
+            const newCat = prompt("Nom du nouveau rayon (ex: 🍩 Sucré) :");
+            if (newCat && newCat.trim() !== "") {
+                if (!categories.includes(newCat.trim())) {
+                    categories.push(newCat.trim());
+                    saveCategories(); updateCategorySelects();
+                }
+            }
+        }
+
+        function saveAll() {
+            localStorage.setItem('uber_stock_v2', JSON.stringify(inventory));
+            localStorage.setItem('uber_caisse_brut', totalEarnings.toString());
+            localStorage.setItem('uber_caisse_net', totalNet.toString());
+            localStorage.setItem('uber_benefice', totalProfit.toString());
+            updateStats();
+        }
+
+        function updateStats() {
+            const totalStockValue = inventory.reduce((sum, item) => sum + (item.cost * item.qty), 0);
+            document.getElementById('totalValue').innerText = totalStockValue.toFixed(2);
+            document.getElementById('totalEarnings').innerText = totalEarnings.toFixed(2);
+            document.getElementById('totalNet').innerText = totalNet.toFixed(2);
+            document.getElementById('totalProfit').innerText = totalProfit.toFixed(2);
+        }
+
+        function validateCaisse() {
+            if (totalEarnings <= 0) return alert("Aucune vente enregistrée.");
+            if (confirm(`Clôturer la session ?\nReversé Uber: ${totalNet.toFixed(2)} €\nBénéfice Net: ${totalProfit.toFixed(2)} €`)) {
+                pastHistory.push({ 
+                    date: new Date().toLocaleDateString('fr-FR') + " à " + new Date().toLocaleTimeString('fr-FR', {hour: '2-digit', minute:'2-digit'}), 
+                    brut: totalEarnings, 
+                    net: totalNet, 
+                    profit: totalProfit 
+                });
+                localStorage.setItem('uber_historique', JSON.stringify(pastHistory));
+                totalEarnings = 0; totalNet = 0; totalProfit = 0;
+                saveAll(); alert("✅ Session validée !");
+            }
+        }
+
+        function displayStock() {
+            const grid = document.getElementById('stockGrid');
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const filterCat = document.getElementById('categoryFilter').value;
+            const sortVal = document.getElementById('sortFilter').value;
+            grid.innerHTML = ''; 
+
+            let filtered = inventory.filter(i => {
+                const barcode = i.barcode ? i.barcode.toLowerCase() : "";
+                return (i.name.toLowerCase().includes(search) || barcode.includes(search)) && 
+                       (filterCat === 'Toutes' || (i.category || '📦 Autre') === filterCat);
+            });
+
+            filtered.sort((a, b) => {
+                const profitA = (a.price * (1 - uberComm/100)) - a.cost;
+                const profitB = (b.price * (1 - uberComm/100)) - b.cost;
+                if(sortVal === 'profitDesc') return profitB - profitA;
+                if(sortVal === 'popular') return (b.salesCount || 0) - (a.salesCount || 0);
+                return a.name.localeCompare(b.name);
+            });
+
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                const payoutUber = item.price * (1 - (uberComm / 100));
+                const profitUnitaire = payoutUber - item.cost;
+                
+                card.className = item.qty <= 1 ? 'card low-stock' : 'card';
+                const alertHtml = item.qty === 0 ? `<div class="alert-text">❌ Rupture !</div>` : (item.qty === 1 ? `<div class="alert-text">⚠️ Dernier !</div>` : '');
+                const barcodeHtml = item.barcode ? `<div class="barcode-text">||| ${item.barcode}</div>` : '';
+
+                card.innerHTML = `
+                    <button class="btn-icon btn-edit" onclick="openEdit(${item.id})">✏️</button>
+                    <button class="btn-icon btn-delete" onclick="deleteItem(${item.id})">✖</button>
+                    <div>
+                        <div class="category-tag">${item.category || '📦 Autre'}</div>
+                        ${alertHtml}
+                        <h3>${item.name}</h3>
+                        ${barcodeHtml}
+                        <div class="price">Vendu Uber : ${item.price.toFixed(2)} €</div>
+                        
+                        <div class="uber-details">
+                            <div><span>Achat marchandise:</span> <span>-${item.cost.toFixed(2)}€</span></div>
+                            <div><span>Com. Uber (${uberComm}%):</span> <span style="color:#e74c3c;">-${(item.price - payoutUber).toFixed(2)}€</span></div>
+                            <div class="net-profit"><span>Bénéfice Net :</span> <span>+${profitUnitaire.toFixed(2)}€</span></div>
+                        </div>
+
+                        <div class="quantity">En stock : <span>${item.qty}</span></div>
+                    </div>
+                    <div class="actions">
+                        <button class="btn-sell" onclick="sellItem(${item.id}, false)" ${item.qty === 0 ? 'disabled' : ''}>🛵 Vendu</button>
+                        <button class="btn-promo" onclick="sellItem(${item.id}, true)" ${item.qty === 0 ? 'disabled' : ''} title="Vendu à -50% (ex: 1 acheté = 1 offert)">🎁 Promo (-50%)</button>
+                        <button class="btn-restock" onclick="restockItem(${item.id})">📦 +1</button>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            updateStats();
+        }
+
+        document.getElementById('itemForm').addEventListener('submit', e => {
+            e.preventDefault();
+            inventory.push({
+                id: Date.now(),
+                category: document.getElementById('itemCategory').value,
+                name: document.getElementById('itemName').value,
+                barcode: document.getElementById('itemBarcode').value,
+                cost: parseFloat(document.getElementById('itemCost').value),
+                price: parseFloat(document.getElementById('itemPrice').value),
+                qty: parseInt(document.getElementById('itemQty').value),
+                salesCount: 0
+            });
+            saveAll(); displayStock(); e.target.reset();
+        });
+
+        function sellItem(id, isPromo) {
+            const item = inventory.find(i => i.id === id);
+            if (item && item.qty > 0) {
+                playBeep(); // Fait le son Bip !
+                
+                item.qty -= 1;
+                item.salesCount = (item.salesCount || 0) + 1;
+                
+                const prixVente = isPromo ? (item.price / 2) : item.price;
+                const payoutUber = prixVente * (1 - (uberComm / 100));
+                
+                totalEarnings += prixVente; 
+                totalNet += payoutUber;
+                totalProfit += (payoutUber - item.cost);
+                
+                saveAll(); displayStock();
+            }
+        }
+
+        function restockItem(id) {
+            const item = inventory.find(i => i.id === id);
+            if (item) { item.qty += 1; saveAll(); displayStock(); }
+        }
+
+        function deleteItem(id) {
+            if(confirm("Supprimer cet article ?")) { inventory = inventory.filter(item => item.id !== id); saveAll(); displayStock(); }
+        }
+
+        function openEdit(id) {
+            const item = inventory.find(i => i.id === id);
+            if(item) {
+                document.getElementById('editId').value = item.id;
+                document.getElementById('editCategory').value = item.category || '📦 Autre';
+                document.getElementById('editName').value = item.name;
+                document.getElementById('editBarcode').value = item.barcode || "";
+                document.getElementById('editCost').value = item.cost;
+                document.getElementById('editPrice').value = item.price;
+                document.getElementById('editQty').value = item.qty;
+                document.getElementById('editModal').style.display = 'flex';
+            }
+        }
+
+        document.getElementById('editForm').addEventListener('submit', e => {
+            e.preventDefault();
+            const item = inventory.find(i => i.id === parseInt(document.getElementById('editId').value));
+            if(item) {
+                item.category = document.getElementById('editCategory').value;
+                item.name = document.getElementById('editName').value;
+                item.barcode = document.getElementById('editBarcode').value;
+                item.cost = parseFloat(document.getElementById('editCost').value);
+                item.price = parseFloat(document.getElementById('editPrice').value);
+                item.qty = parseInt(document.getElementById('editQty').value);
+                saveAll(); displayStock(); closeModal('editModal');
+            }
+        });
+
+        // --- SCANNER DE CODE BARRES ---
+        function openScanner() {
+            document.getElementById('scannerModal').style.display = 'flex';
+            if (!html5QrcodeScanner) {
+                html5QrcodeScanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+                html5QrcodeScanner.render(onScanSuccess, onScanFailure);
+            }
+        }
+
+        function closeScanner() {
+            document.getElementById('scannerModal').style.display = 'none';
+            if (html5QrcodeScanner) {
+                html5QrcodeScanner.clear().catch(error => console.error("Erreur arrêt scanner", error));
+                html5QrcodeScanner = null;
+            }
+        }
+
+        function onScanSuccess(decodedText) {
+            playBeep();
+            closeScanner();
+            document.getElementById('searchInput').value = decodedText;
+            displayStock();
+            alert("Code scanné : " + decodedText);
+        }
+
+        function onScanFailure(error) { /* Ignore background errors */ }
+
+        // --- LISTE DE COURSES ---
+        function openShoppingList() {
+            const listToBuy = inventory.filter(i => i.qty <= 1).sort((a,b) => a.category.localeCompare(b.category));
+            let text = "🛒 À ACHETER POUR LE DARK STORE :\n\n";
+            let currentCat = "";
+            
+            if(listToBuy.length === 0) text = "✅ Tout est en stock ! Rien à acheter.";
+            
+            listToBuy.forEach(i => {
+                if(i.category !== currentCat) { text += `\n[${i.category.toUpperCase()}]\n`; currentCat = i.category; }
+                const prefix = i.qty === 0 ? "❌ RUPTURE" : "⚠️ Dernier";
+                text += `- ${i.name} (${prefix})\n`;
+            });
+
+            document.getElementById('shoppingListText').innerText = text;
+            document.getElementById('shoppingModal').style.display = 'flex';
+        }
+
+        function copyShoppingList() {
+            const text = document.getElementById('shoppingListText').innerText;
+            navigator.clipboard.writeText(text).then(() => alert("✅ Liste copiée ! Tu peux la coller dans tes SMS ou Notes."));
+        }
+
+        // --- EXPORT EXCEL (CSV) ---
+        function exportToCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Rayon;Nom;Code-barres;Prix Achat;Prix Uber;Commission(%);Reverse Uber;Benefice Net;Stock Actuel;Nb Ventes\n";
+            
+            inventory.forEach(i => {
+                const payout = i.price * (1 - uberComm/100);
+                const profit = payout - i.cost;
+                const row = [
+                    i.category, i.name, i.barcode || "", 
+                    i.cost.toFixed(2), i.price.toFixed(2), uberComm, 
+                    payout.toFixed(2), profit.toFixed(2), i.qty, i.salesCount || 0
+                ].join(";");
+                csvContent += row + "\n";
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "Stock_UberEats.csv");
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+        }
+
+        // --- SAUVEGARDE & IMPORT HISTORIQUE ---
+        function openHistory() {
+            const list = document.getElementById('historyList');
+            list.innerHTML = '';
+            const rev = [...pastHistory].reverse();
+            if (rev.length === 0) list.innerHTML = '<li style="text-align:center; color:#777;">Aucun historique.</li>';
+            else rev.forEach(r => list.innerHTML += `
+                <li class="history-item">
+                    <div style="display:flex; justify-content:space-between; font-weight:bold; margin-bottom:5px;">
+                        <span>${r.date}</span> <span style="color:#06C167;">Virements Uber: ${r.net.toFixed(2)}€</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.9rem; color:#555;">
+                        <span>CA Brut: ${r.brut.toFixed(2)}€</span> <span style="color:#8e44ad; font-weight:bold;">Bénéfice: +${r.profit.toFixed(2)}€</span>
+                    </div>
+                </li>`);
+            document.getElementById('historyModal').style.display = 'flex';
+        }
+
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({ inventory, totalEarnings, totalNet, totalProfit, pastHistory, categories, uberComm }));
+            const dlAnchorElem = document.createElement('a');
+            dlAnchorElem.setAttribute("href", dataStr);
+            dlAnchorElem.setAttribute("download", "uber_stock_complet.json");
+            dlAnchorElem.click(); dlAnchorElem.remove();
+        }
+
+        function importData(event) {
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if(data.inventory) {
+                        inventory = data.inventory; totalEarnings = data.totalEarnings || 0; totalNet = data.totalNet || 0; totalProfit = data.totalProfit || 0;
+                        pastHistory = data.pastHistory || []; categories = data.categories || defaultCategories; uberComm = data.uberComm || 30;
+                        document.getElementById('uberCommInput').value = uberComm; saveCategories(); updateCategorySelects(); saveAll(); displayStock();
+                        alert("✅ Données chargées !");
+                    }
+                } catch(err) { alert("❌ Erreur de fichier."); }
+            };
+            if(event.target.files[0]) reader.readAsText(event.target.files[0]);
+            event.target.value = '';
+        }
+
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        updateCategorySelects(); displayStock();
+    </script>
+</body>
+</html>
